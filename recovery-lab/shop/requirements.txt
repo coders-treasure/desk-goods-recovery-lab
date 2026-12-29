@@ -1,0 +1,5 @@
+fastapi==0.170.1
+starlette==1.11.2
+uvicorn==0.34.3
+redis==6.4.0
+psycopg[binary]==3.2.9

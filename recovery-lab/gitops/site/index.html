@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kubernetes recovery lab</title>
+    <style>
+    body{max-width:780px;margin:6vh auto;background:#f5f7fa;color:#182d40;
+    font:16px/1.5 system-ui;padding:0 5vw}h1{font-size:clamp(27px,5vw,44px);
+    letter-spacing:-.04em;margin:10px 0}small{font-weight:700;letter-spacing:.13em;color:#13665e}
+    article{background:white;padding:24px;margin:16px 0;border:1px solid #dce3ea;border-radius:14px}
+    header,footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+    .bar{background:#168678;height:18px;border-radius:5px;overflow:hidden;margin:18px 0 10px}
+    .bar div{height:100%;background:#385dc1}span{color:#294fa9;font-weight:600}
+    span+span{color:#13665e}p{color:#495c70}article{font-variant-numeric:tabular-nums}
+    </style><main><small>MINIKUBE &nbsp; / &nbsp; LOCAL SERVICES</small>
+    <h1>Kubernetes recovery lab</h1>
+    <p>Blue measures the time from fault injection to crash detection. Green measures recovery after detection.
+    Continuous watcher runs include a successful catalog request after the pod becomes ready.
+    Other runs measure recovery to pod readiness.</p>
+
+        <article><small>shop-catalog · Continuous watcher · cycle 2 · products verified</small><header>2026-12-29 09:48:49 UTC <strong>74.50 s total</strong></header>
+        <div class="bar"><div style="width:78.74%"></div></div>
+        <footer><span>Detection &nbsp; 58.66 s</span>
+        <span>Recovery &nbsp; 15.84 s</span></footer></article>
+        <article><small>shop-catalog · Continuous watcher · cycle 1 · products verified</small><header>2026-12-29 09:47:33 UTC <strong>85.89 s total</strong></header>
+        <div class="bar"><div style="width:79.24%"></div></div>
+        <footer><span>Detection &nbsp; 68.06 s</span>
+        <span>Recovery &nbsp; 17.83 s</span></footer></article>
+        <article><small>shop-catalog · Standalone drill</small><header>2026-12-26 15:49:28 UTC <strong>63.51 s total</strong></header>
+        <div class="bar"><div style="width:82.66%"></div></div>
+        <footer><span>Detection &nbsp; 52.50 s</span>
+        <span>Recovery &nbsp; 11.01 s</span></footer></article>
+        <article><small>demo-web · Watcher · alert fired and cleared</small><header>2026-12-26 14:56:56 UTC <strong>32.95 s total</strong></header>
+        <div class="bar"><div style="width:82.88%"></div></div>
+        <footer><span>Detection &nbsp; 27.31 s</span>
+        <span>Recovery &nbsp; 5.64 s</span></footer></article>
+        <article><small>demo-web · Watcher · alert fired and cleared</small><header>2026-12-26 14:53:53 UTC <strong>42.77 s total</strong></header>
+        <div class="bar"><div style="width:74.10%"></div></div>
+        <footer><span>Detection &nbsp; 31.69 s</span>
+        <span>Recovery &nbsp; 11.08 s</span></footer></article>
+        <article><small>demo-web · Standalone drill</small><header>2026-12-26 13:06:55 UTC <strong>32.86 s total</strong></header>
+        <div class="bar"><div style="width:83.35%"></div></div>
+        <footer><span>Detection &nbsp; 27.39 s</span>
+        <span>Recovery &nbsp; 5.47 s</span></footer></article>
+    <p>Each bar represents one full drill. Durations include polling delays.
+    Incomplete attempts are recorded separately in incidents.jsonl.</p></main></html>

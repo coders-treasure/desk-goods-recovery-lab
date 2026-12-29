@@ -1,0 +1,28 @@
+name: Recovery lab checks
+on:
+  workflow_dispatch:
+  push:
+    paths: ['recovery-lab/**', '.github/workflows/recovery-lab.yml']
+  pull_request:
+    paths: ['recovery-lab/**', '.github/workflows/recovery-lab.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s recovery-lab -v
+      - run: docker build -t desk-shop:ci recovery-lab/shop
+      - name: Scan the image for fixable high and critical findings
+        run: |
+          mkdir "$RUNNER_TEMP/desk-scan"
+          docker save -o "$RUNNER_TEMP/desk-scan/shop.tar" desk-shop:ci
+          docker run --rm -v "$RUNNER_TEMP/desk-scan:/scan:ro" \
+            aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /scan/shop.tar --scanners vuln --no-progress \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1

@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: recovery-lab
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-web
+  namespace: recovery-lab
+  labels:
+    lab: recovery-lab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: demo-web
+  template:
+    metadata:
+      labels:
+        app: demo-web
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: busybox:1.37.0
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c"]
+          args:
+            - |
+              if [ "$MODE" = "broken" ]; then echo "Simulated startup failure"; exit 42; fi
+              set -eu
+              mkdir -p /tmp/www
+              echo healthy > /tmp/www/health
+              echo 'demo_web_info{mode="healthy"} 1' > /tmp/www/metrics
+              cat > /tmp/www/index.html <<EOF
+              <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+              <title>Recovery lab | Demo web</title>
+              <style>body{background:#10263a;color:#f5f9ff;font:18px/1.6 system-ui;margin:12vh auto;padding:24px;max-width:660px}b,a{color:#82edc4}h1{font-size:3rem;line-height:1.1}code{background:#213e55;padding:.3em}</style>
+              <b>RECOVERY LAB &nbsp; / &nbsp; DEMO WEB</b><h1>Service is healthy</h1>
+              <p>This page is served by Kubernetes pod <code>$(hostname)</code>.</p>
+              <p>During a drill this page goes offline. Refresh after recovery to see the replacement pod.</p>
+              <a href="/health">Health check</a> &nbsp; <a href="/metrics">Metrics</a>
+              EOF
+              exec httpd -f -p 8080 -h /tmp/www
+          env:
+            - name: MODE
+              value: healthy
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-web
+  namespace: recovery-lab
+spec:
+  selector:
+    app: demo-web
+  ports:
+    - port: 80
+      targetPort: 8080

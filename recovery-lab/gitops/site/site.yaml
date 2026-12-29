@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab-report
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: lab-report}
+  template:
+    metadata:
+      labels: {app: lab-report}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: report
+          image: busybox:1.37.0
+          imagePullPolicy: IfNotPresent
+          command: ["httpd", "-f", "-p", "8080", "-h", "/site"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {memory: 4Mi, cpu: 5m}
+            limits: {memory: 24Mi, cpu: 100m}
+          readinessProbe:
+            httpGet: {path: /, port: 8080}
+          volumeMounts:
+            - {name: site, mountPath: /site, readOnly: true}
+      volumes:
+        - name: site
+          configMap: {name: lab-results}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lab-report
+spec:
+  selector: {app: lab-report}
+  ports:
+    - {port: 8080, targetPort: 8080}

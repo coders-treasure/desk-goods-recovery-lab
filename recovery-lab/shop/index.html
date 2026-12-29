@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desk Goods · Recovery Lab</title>
+<style>
+*{box-sizing:border-box}body{background:#f8f6ef;color:#20392e;margin:0;font:16px/1.5 system-ui}
+main{max-width:1120px;padding:24px 5vw;margin:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #c1cabe;padding-bottom:18px;font-weight:700}
+small{font-size:12px;letter-spacing:.12em;font-weight:650;text-transform:uppercase}
+h1{font:normal clamp(48px,7vw,84px)/1 Georgia;margin:40px 0 12px;letter-spacing:-.05em}
+p{margin:0 0 26px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px}
+svg{width:100%;border-radius:14px;display:block}h2{font:normal 26px Georgia;margin:18px 0 6px}
+button{font:inherit;font-weight:600;background:#20392e;color:white;border:0;border-radius:28px;padding:11px 20px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button:hover:enabled{background:#40634d}
+#status{background:#e3ebde;border-radius:12px;padding:16px;margin:28px 0}footer{font-size:14px;flex-wrap:wrap}
+a{color:inherit}#refresh{background:transparent;color:inherit;text-decoration:underline;padding:4px}
+</style>
+<main><header><span>◒ &nbsp; Desk Goods</span><small>Local demo shop</small></header>
+<h1>Everyday objects</h1><p>Try a sample order. No payment, personal details or delivery.</p>
+<section id="shelf"></section>
+<div role="status" id="status">Loading the catalog…</div>
+<footer><span id="cache"></span><button id="refresh">Refresh stock</button><a href="/docs">API documentation ↗</a></footer></main>
+<script>
+const shelf=document.querySelector('#shelf'), msg=document.querySelector('#status'), cache=document.querySelector('#cache')
+const art=[
+'<rect width="300" height="240" fill="#ebd3b9"/><ellipse cx="158" cy="202" rx="82" ry="9" fill="#d8b28e"/><path d="M150 98V190" stroke="#623d32" stroke-width="13"/><ellipse cx="150" cy="192" rx="53" ry="10" fill="#aa442b"/><circle cx="150" cy="114" r="26" fill="#fff6d4"/><path d="M65 115a85 78 0 0 1 170 0" fill="#ce5535"/><path d="M88 91Q99 65 122 60" stroke="#ee8d61" stroke-width="7" fill="none" stroke-linecap="round"/>',
+'<rect width="300" height="240" fill="#d3ddcd"/><g transform="rotate(12 150 120)"><rect x="87" y="40" width="136" height="176" rx="8" fill="#9bad97"/><rect x="80" y="34" width="136" height="174" rx="7" fill="#fff4d8" stroke="#214b3d" stroke-width="3"/><rect x="78" y="28" width="136" height="172" rx="7" fill="#2f6552"/><path stroke="#94b597" d="M95 29V200"/><path stroke="#172f26" stroke-width="6" d="M195 28V202"/><rect x="112" y="60" width="62" height="30" fill="#eee4be"/><path stroke="#826e4f" d="M122 72H162M122 79H151"/></g>',
+'<rect width="300" height="240" fill="#d6dfe8"/><ellipse cx="158" cy="196" rx="88" ry="10" fill="#aabcca"/><path d="M199 95C266 68 264 169 194 159" fill="none" stroke="#395490" stroke-width="21"/><path fill="#516eb1" d="M72 75H210V161Q210 198 141 198T72 161Z"/><ellipse cx="141" cy="75" rx="69" ry="23" fill="#f5eee2"/><ellipse cx="141" cy="76" rx="59" ry="16" fill="#2e477a"/><path d="M92 106V160Q92 171 105 174" fill="none" stroke="#8399ce" stroke-width="9" stroke-linecap="round"/>']
+let pending=false
+async function load(note=''){
+ try{
+ const res=await fetch('/products'); if(!res.ok) throw Error()
+ const items=await res.json()
+ shelf.innerHTML=items.map(p=>`<article><svg aria-hidden="true" viewBox="0 0 300 240">${art[p.id-1]}</svg><h2></h2><p>₹${p.price} · ${p.stock} left</p><button data-id="${p.id}" ${p.stock?'':'disabled'}>Order one</button></article>`).join('')
+ items.forEach((p,i)=>shelf.children[i].querySelector('h2').textContent=p.name)
+ cache.textContent='Catalog cache · '+res.headers.get('X-Cache')
+ msg.textContent=note||'Catalog online. Each order reserves one item in the local database.'
+ }catch{msg.textContent=note+' Catalog unavailable. Refresh after recovery.';shelf.replaceChildren();cache.textContent=''}
+}
+shelf.onclick=async e=>{
+ const b=e.target.closest('button');if(!b||pending)return
+ pending=true;b.disabled=true;msg.textContent='Saving your order…'
+ const product=Number(b.dataset.id),key='order-'+product,id=localStorage.getItem(key)||crypto.randomUUID()
+ localStorage.setItem(key,id)
+ try{
+ const res=await fetch('/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,product,quantity:1})})
+ if(res.status===409){localStorage.removeItem(key);await load('Insufficient stock.');return}
+ if(!res.ok)throw Error()
+ const order=await res.json();localStorage.removeItem(key)
+ await load('Order '+order.id.slice(0,8)+' saved · ₹'+order.total+' · No payment taken.')
+ }catch{msg.textContent='Order unconfirmed. Retry the same item to check without duplicating it.';b.disabled=false}
+ finally{pending=false}
+}
+document.querySelector('#refresh').onclick=()=>{if(!pending)load()};load()
+</script></html>

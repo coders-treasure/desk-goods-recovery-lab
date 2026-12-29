@@ -1,0 +1,32 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: report-controller
+  namespace: desk-evidence
+rules:
+  - apiGroups: ['']
+    resources: [services, configmaps]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: ['']
+    resources: [pods]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: report-controller
+  namespace: desk-evidence
+subjects:
+  - kind: ServiceAccount
+    name: argocd-application-controller
+    namespace: desk-argo
+roleRef:
+  kind: Role
+  name: report-controller
+  apiGroup: rbac.authorization.k8s.io

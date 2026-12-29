@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: desk-goods
+  namespace: desk-argo
+spec:
+  sourceRepos: ['https://github.com/coders-treasure/desk-goods-recovery-lab.git']
+  destinations:
+    - namespace: desk-evidence
+      server: https://kubernetes.default.svc
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: '', kind: ConfigMap}
+    - {group: '', kind: Service}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: lab-report
+  namespace: desk-argo
+spec:
+  project: desk-goods
+  source:
+    repoURL: https://github.com/coders-treasure/desk-goods-recovery-lab.git
+    targetRevision: main
+    path: recovery-lab/gitops/site
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: desk-evidence
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false

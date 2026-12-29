@@ -1,0 +1,12 @@
+{
+  "workers": 4,
+  "requests": 100,
+  "valid": 100,
+  "failed": 0,
+  "cache_hits": 97,
+  "duration_s": 14.98,
+  "requests_per_second": 6.67,
+  "p50_ms": 250.0,
+  "p95_ms": 1094.0,
+  "unchanged": true
+}
